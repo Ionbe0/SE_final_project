@@ -1,0 +1,439 @@
+package io.github.some_example_name;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.Viewport;
+
+public class BattleScreen implements Screen
+{
+    // 전투 UI 진행 상태 열거형
+    public enum BattleState
+    {
+        WARRIOR_TURN,   // 전사 스킬 선택
+        MAGE_TURN,      // 마법사 스킬 선택
+        HEALER_TURN,    // 힐러 스킬 선택
+        MONSTER_BREATH, // 드래곤 브레스 애니메이션 재생
+        PARTY_HIT,      // 파티원 리스트 순회 피격(먼지) 애니메이션 재생
+        VICTORY,        // 승리
+        DEFEAT          // 패배
+    }
+
+    private final Main game;
+    private final Viewport viewport;
+
+    // 배경 및 지형 리소스
+    private Texture background;
+    private Texture terrain;
+
+    // 핵심 객체 리스트
+    private List<Character> party;
+    private Character monster;
+    private List<SkillButton> skillButtons;
+    private int selectedIndex;
+    private BattleState battleState;
+
+    // 몬스터 브레스 및 피격 먼지 이펙트 애니메이션
+    private Texture dragonBreath1;
+    private Texture dragonBreath2;
+    private Animation<TextureRegion> dragonBreathAnimation;
+
+    private Texture[] dustTextures;
+    private Animation<TextureRegion> dustAnimation;
+
+    // UI 인디케이터 및 게이지 바 리소스
+    private Texture playerIndicator;
+    private Texture mobIndicator;
+    private Texture hpBar;
+    private Texture mpBar;
+    private Texture icons;
+    private TextureRegion barRegion;
+
+    // 배치 상수 및 타이머
+    private final float groundY = 114f;
+    private final float partyScale = 0.6f;
+    private final int uiMargin = 20;
+    private final int skillGap = 12;
+
+    private float stateTime = 0f;
+    private float actionTimer = 0f;
+
+    public BattleScreen(Main game)
+    {
+        this.game = game;
+        this.viewport = new FitViewport(1280, 720);
+
+        background = new Texture("background.png");
+        terrain = new Texture("terrain.png");
+
+        // 1. 파티 초기화 (0: 전사 Harmonia, 1: 마법사 Heretic, 2: 힐러 Highpr)
+        // 파티는 리스트 형태로 관리
+        party = new ArrayList<>();
+        party.add(new Character(
+            new GameCharacter("Harmonia", 100, 50),
+            "harmonia_1_wait.png", "harmonia_2_wait.png",
+            280f, groundY, true
+        ));
+        party.add(new Character(
+            new GameCharacter("Heretic", 100, 20),
+            "Heretic_1_wait.png", "Heretic_2_wait.png",
+            210f, groundY, true
+        ));
+        party.add(new Character(
+            new GameCharacter("Highpr", 100, 20),
+            "Highpr_1_wait.png", "Highpr_2_wait.png",
+            140f, 124f, true
+        ));
+
+        // 2. 몬스터 초기화
+        monster = new Character(
+            new GameCharacter("Dragon", 200, 50),
+            "Dragon_idle_1.png", "Dragon_idle_2.png",
+            850f, 134f, true
+        );
+
+        // 2-1. 드래곤 브레스 애니메이션 (Dragon_breath_1 -> Dragon_breath_2 순차 출력)
+        dragonBreath1 = new Texture("Dragon_breath_1.png");
+        dragonBreath2 = new Texture("Dragon_breath_2.png");
+        TextureRegion bFrame1 = new TextureRegion(dragonBreath1);
+        TextureRegion bFrame2 = new TextureRegion(dragonBreath2);
+        bFrame1.flip(true, false);
+        bFrame2.flip(true, false);
+
+        dragonBreathAnimation = new Animation<>(0.4f, bFrame1, bFrame2);
+        dragonBreathAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+
+        // 2-2. 파티원 피격 먼지 이펙트 애니메이션 (effect_dust_1 ~ 4 순차 출력)
+        dustTextures = new Texture[4];
+        TextureRegion[] dustFrames = new TextureRegion[4];
+        
+        for (int i = 0; i < 4; i++)
+        {
+            dustTextures[i] = new Texture("effect_dust_" + (i + 1) + ".png");
+            dustFrames[i] = new TextureRegion(dustTextures[i]);
+        }
+        
+        dustAnimation = new Animation<>(0.15f, dustFrames);
+        dustAnimation.setPlayMode(Animation.PlayMode.NORMAL);
+
+        // 3. 스킬 버튼 6개 생성 (좌측 하단 2칸 위치에 캐릭터별 2개씩 배치)
+        skillButtons = new ArrayList<>();
+        String[] skillFiles = {
+            "warrior_skill_1.png", "warrior_skill_2.png",
+            "mage_skill_1.png",    "mage_skill_2.png",
+            "healer_skill_1.png",  "healer_skill_2.png"
+        };
+        String[] skillLabels = {
+            "attack", "strengthDown",
+            "attack", "fireball",
+            "attack", "healing"
+        };
+
+        for (int i = 0; i < skillFiles.length; i++)
+        {
+            int skillNum = (i % 2) + 1;
+            int slotPos = i % 2;
+            float btnX = uiMargin + slotPos * (96 + skillGap);
+            float btnY = uiMargin;
+            skillButtons.add(new SkillButton(skillNum, skillLabels[i], skillFiles[i], btnX, btnY));
+        }
+
+        // 4. UI 이미지 로드
+        playerIndicator = new Texture("player_indicator.png");
+        mobIndicator = new Texture("mob_indicator.png");
+        hpBar = new Texture("hp_bar.png");
+        mpBar = new Texture("mp_bar.png");
+        barRegion = new TextureRegion(hpBar);
+
+        // 시작 시 전사 턴으로 설정
+        startPlayerTurn();
+    }
+
+    @Override
+    public void show()
+    {
+        Gdx.input.setInputProcessor(new BattleInputListener(this));
+    }
+
+    // 현재 BattleState에 해당하는 캐릭터의 스킬 버튼 2개만 화면에 표시하게 함
+    private void updateSkillButtonsVisibility()
+    {
+        for (int i = 0; i < skillButtons.size(); i++)
+        {
+            boolean visible = false;
+            if (battleState == BattleState.WARRIOR_TURN && (i == 0 || i == 1)) {
+                visible = true;
+            } else if (battleState == BattleState.MAGE_TURN && (i == 2 || i == 3)) {
+                visible = true;
+            } else if (battleState == BattleState.HEALER_TURN && (i == 4 || i == 5)) {
+                visible = true;
+            }
+            skillButtons.get(i).setEnabled(visible);
+        }
+    }
+
+    // 플레이어 턴 시작부분
+    private void startPlayerTurn()
+    {
+        for (Character member : party)
+        {
+            member.getData().setSkill(0);
+        }
+        advanceFromIndex(0);
+    }
+
+    // 전사 -> 법사 -> 힐러 순서로 턴 넘기고, 다 끝나면 몬스터 진행
+    private void advanceFromIndex(int startIndex)
+    {
+        for (int i = startIndex; i < party.size(); i++)
+        {
+            if (party.get(i).getData().isAlive())
+            {
+                selectedIndex = i;
+                if (i == 0) {
+                    battleState = BattleState.WARRIOR_TURN;
+                } else if (i == 1) {
+                    battleState = BattleState.MAGE_TURN;
+                } else {
+                    battleState = BattleState.HEALER_TURN;
+                }
+                updateSkillButtonsVisibility();
+                return;
+            }
+        }
+        executeTurn();
+    }
+
+    @Override
+    public void render(float delta)
+    {
+        float dt = Gdx.graphics.getDeltaTime();
+        stateTime += dt;
+
+        updateBattleState(dt);
+
+        ScreenUtils.clear(0, 0, 0, 1);
+        viewport.apply();
+        game.batch.setProjectionMatrix(viewport.getCamera().combined);
+
+        game.batch.begin();
+
+        // 1. 배경
+        game.batch.draw(background, 0, 0, 1280, 720);
+
+        // 2. 몬스터 및 파티원 그리기
+        if (battleState == BattleState.MONSTER_BREATH)
+        {
+            int frameIndex = dragonBreathAnimation.getKeyFrameIndex(actionTimer);
+            TextureRegion breathFrame = dragonBreathAnimation.getKeyFrame(actionTimer, false);
+
+            // 프레임별 X좌표 보정
+            float baseOffset = -(breathFrame.getRegionWidth() - monster.getDrawWidth());
+            float breath1OffsetX = baseOffset;
+            float breath2OffsetX = baseOffset - 40f; // 뒤로 후퇴하는 픽셀만큼 빼서 앞으로 당김
+
+            float adjustX = (frameIndex == 0) ? breath1OffsetX : breath2OffsetX;
+            game.batch.draw(breathFrame, monster.getX() + adjustX, monster.getY());
+        }
+        else
+        {
+            monster.draw(game.batch, stateTime, 1.0f);
+        }
+
+        for (Character member : party)
+        {
+            if (member.getData().isAlive())
+            {
+                member.draw(game.batch, stateTime, partyScale);
+            }
+        }
+
+        // 3. 파티 히트 할 때 먼지 이펙트를 출력함
+        if (battleState == BattleState.PARTY_HIT)
+        {
+            TextureRegion dustFrame = dustAnimation.getKeyFrame(actionTimer, false);
+            for (Character member : party)
+            {
+                if (member.getData().isAlive()) {
+                    float dustX = member.getX() + (member.getDrawWidth() - dustFrame.getRegionWidth()) / 2f;
+                    float dustY = member.getY() + (member.getDrawHeight() - dustFrame.getRegionHeight()) / 2f;
+                    game.batch.draw(dustFrame, dustX, dustY);
+                }
+            }
+        }
+
+        // 4. 성벽 그리기
+        game.batch.draw(terrain, 0, 0, 1280, 181);
+
+        // 5. 왼쪽 상단: 플레이어 HP/MP 인디케이터
+        int barOffsetX = 122;
+        int hpOffsetY = 85;
+        int mpOffsetY = 51;
+        int slotStepY = 108;
+
+        int pX = uiMargin;
+        int pY = 720 - playerIndicator.getHeight() - uiMargin;
+
+        for (int i = 0; i < party.size(); i++)
+        {
+            GameCharacter data = party.get(i).getData();
+            int slotY = pY + (2 - i) * slotStepY;
+
+            float hpRatio = (float) data.getHealthPoint() / data.getMaxHealthPoint();
+            float mpRatio = data.isAlive() ? 1.0f : 0.0f;
+
+            drawBar(hpBar, pX + barOffsetX, slotY + hpOffsetY, hpRatio);
+            drawBar(mpBar, pX + barOffsetX, slotY + mpOffsetY, mpRatio);
+        }
+        game.batch.draw(playerIndicator, pX, pY);
+
+        // 6. 오른쪽 상단: 몬스터 HP/MP 인디케이터
+        int mX = 1280 - mobIndicator.getWidth() - uiMargin;
+        int mY = 720 - mobIndicator.getHeight() - uiMargin;
+
+        GameCharacter mobData = monster.getData();
+        float mobHpRatio = (float) mobData.getHealthPoint() / mobData.getMaxHealthPoint();
+        float mobMpRatio = mobData.isAlive() ? 1.0f : 0.0f;
+
+        drawBar(hpBar, mX + 122, mY + 83, mobHpRatio);
+        drawBar(mpBar, mX + 122, mY + 49, mobMpRatio);
+        game.batch.draw(mobIndicator, mX, mY);
+
+        // 7. 왼쪽 하단: 현재 턴 스킬 버튼 2개 그리기
+        for (SkillButton button : skillButtons)
+        {
+            button.draw(game.batch);
+        }
+
+        game.batch.end();
+    }
+
+    // 브레스 및 피격 이펙트 애니메이션 재생 완료에 맞춰 다음 BattleState로 전환
+    private void updateBattleState(float dt) {
+        if (battleState == BattleState.MONSTER_BREATH)
+        {
+            actionTimer += dt;
+            if (dragonBreathAnimation.isAnimationFinished(actionTimer))
+            {
+                actionTimer = 0f;
+                battleState = BattleState.PARTY_HIT;
+            }
+        }
+        else if (battleState == BattleState.PARTY_HIT)
+        {
+            actionTimer += dt;
+            if (dustAnimation.isAnimationFinished(actionTimer))
+            {
+                checkBattleResult();
+            }
+        }
+    }
+
+    public void onTouchDown(int screenX, int screenY)
+    {
+        Vector2 worldPos = viewport.unproject(new Vector2(screenX, screenY));
+        handleClick(worldPos.x, worldPos.y);
+    }
+
+    public void handleClick(float x, float y)
+    {
+        if (battleState != BattleState.WARRIOR_TURN &&
+            battleState != BattleState.MAGE_TURN &&
+            battleState != BattleState.HEALER_TURN)
+        {
+            return;
+        }
+
+        for (SkillButton button : skillButtons)
+        {
+            if (button.contains(x, y))
+            {
+                button.onClick();
+                if (selectedIndex >= 0 && selectedIndex < party.size())
+                {
+                    party.get(selectedIndex).getData().setSkill(button.getSkillNumber());
+                }
+                advanceFromIndex(selectedIndex + 1);
+                break;
+            }
+        }
+    }
+
+    // 스킬 선택이 완료되면 버튼을 숨기고 몬스터의 브레스 페이즈로 전환
+    public void executeTurn()
+    {
+        actionTimer = 0f;
+        battleState = BattleState.MONSTER_BREATH;
+        updateSkillButtonsVisibility();
+    }
+
+    // 연출 종료 후 다음 턴의 시작=전사 턴으로 복귀
+    public void checkBattleResult()
+    {
+        startPlayerTurn();
+    }
+
+    private void drawBar(Texture bar, int x, int y, float ratio)
+    {
+        float clamped = MathUtils.clamp(ratio, 0f, 1f);
+        int cropW = Math.round(bar.getWidth() * clamped);
+        if (cropW <= 0) return;
+
+        barRegion.setTexture(bar);
+        barRegion.setRegion(0, 0, cropW, bar.getHeight());
+        game.batch.draw(barRegion, x, y);
+    }
+
+    @Override
+    public void resize(int width, int height)
+    {
+        viewport.update(width, height, true);
+    }
+
+    // 메모리 해제
+    @Override
+    public void dispose()
+    {
+        background.dispose();
+        terrain.dispose();
+        monster.dispose();
+        dragonBreath1.dispose();
+        dragonBreath2.dispose();
+
+        for (Texture dust : dustTextures)
+        {
+            if (dust != null) {
+                dust.dispose();
+            }
+        }
+        for (Character member : party)
+        {
+            member.dispose();
+        }
+        for (SkillButton button : skillButtons)
+        {
+            button.dispose();
+        }
+
+        playerIndicator.dispose();
+        mobIndicator.dispose();
+        hpBar.dispose();
+        mpBar.dispose();
+        if (icons != null) {
+            icons.dispose();
+        }
+    }
+
+    @Override public void pause() {}
+    @Override public void resume() {}
+    @Override public void hide() {}
+}

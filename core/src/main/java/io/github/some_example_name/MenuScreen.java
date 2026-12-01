@@ -25,7 +25,8 @@ public class MenuScreen implements Screen
 
     private final Vector2 mousePos = new Vector2();
 
-    public MenuScreen(Main game) {
+    public MenuScreen(Main game)
+    {
         this.game = game;
         this.viewport = new FitViewport(1280, 720);
 
@@ -48,22 +49,28 @@ public class MenuScreen implements Screen
     }
 
     @Override
-    public void render(float delta) {
+    public void render(float delta)
+    {
         // 마우스 화면 좌표(좌상단 기준)를 게임 월드 좌표(좌하단 1280x720 기준)로 변환
         mousePos.set(Gdx.input.getX(), Gdx.input.getY());
         viewport.unproject(mousePos);
 
         // 마우스 호버 및 클릭 처리
-        if (startBounds.contains(mousePos.x, mousePos.y)) {
+        if (startBounds.contains(mousePos.x, mousePos.y))
+        {
             selectedBounds = startBounds;
-            if (Gdx.input.justTouched()) {
-                game.setScreen(new GameScreen(game)); // 인게임 화면으로 전환
+            if (Gdx.input.justTouched())
+            {
+                game.setScreen(new BattleScreen(game)); // 인게임 화면으로 전환
                 dispose(); // 메뉴 화면 리소스 해제
                 return;
             }
-        } else if (exitBounds.contains(mousePos.x, mousePos.y)) {
+        }
+        else if (exitBounds.contains(mousePos.x, mousePos.y))
+        {
             selectedBounds = exitBounds;
-            if (Gdx.input.justTouched()) {
+            if (Gdx.input.justTouched())
+            {
                 Gdx.app.exit(); // Main.dispose()를 호출하며 안전하게 종료
                 return;
             }

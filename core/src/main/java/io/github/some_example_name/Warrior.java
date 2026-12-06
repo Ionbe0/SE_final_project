@@ -1,3 +1,5 @@
+package io.github.some_example_name;
+
 public class Warrior extends GameCharacter {
     public Warrior(String name, int hp, int strength) { super(name, hp, strength); }
 

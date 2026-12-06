@@ -1,6 +1,9 @@
+package io.github.some_example_name;
 
+import java.util.Random;
 
 public class Mage extends GameCharacter {
+	private final Random random = new Random();
     private final int magicPoint;
 
     public Mage(String name, int hp, int strength, int magicPoint) {
@@ -18,7 +21,7 @@ public class Mage extends GameCharacter {
     public void selectSkill() {
         System.out.println(getName() + " select skill");
         System.out.println("(1) attack: " + getStrength() + " damage");
-        System.out.println("(2) fireball: " + magicPoint + " damage");
+        System.out.println("(2) fireball: 0 ~ " + magicPoint + " damage");
         setSkill(chooseSkill());
     }
 
@@ -33,5 +36,6 @@ public class Mage extends GameCharacter {
     }
 
     public void fireball(GameCharacter target) { 
-    	dealDamage(target, magicPoint, "casts fireball on"); }
+    	int realDamage = random.nextInt(magicPoint);
+    	dealDamage(target, realDamage, "casts fireball on"); }
 }

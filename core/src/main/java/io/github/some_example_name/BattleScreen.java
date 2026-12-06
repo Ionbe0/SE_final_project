@@ -13,6 +13,11 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.Color;
+
+//승패 
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 
 public class BattleScreen implements Screen
 {
@@ -30,6 +35,7 @@ public class BattleScreen implements Screen
 
     private final Main game;
     private final Viewport viewport;
+    private final BattleController controller;
 
     // 배경 및 지형 리소스
     private Texture background;
@@ -67,6 +73,11 @@ public class BattleScreen implements Screen
     private float stateTime = 0f;
     private float actionTimer = 0f;
 
+    //승패
+    private BitmapFont font;
+    
+    private final GlyphLayout layout = new GlyphLayout();
+    
     public BattleScreen(Main game)
     {
         this.game = game;
@@ -77,26 +88,30 @@ public class BattleScreen implements Screen
 
         // 1. 파티 초기화 (0: 전사 Harmonia, 1: 마법사 Heretic, 2: 힐러 Highpr)
         // 파티는 리스트 형태로 관리
+        controller = new BattleController();
+
         party = new ArrayList<>();
+        
         party.add(new Character(
-            new GameCharacter("Harmonia", 100, 50),
+            controller.getParty().get(0),
             "harmonia_1_wait.png", "harmonia_2_wait.png",
             280f, groundY, true
         ));
+
         party.add(new Character(
-            new GameCharacter("Heretic", 100, 20),
+            controller.getParty().get(1),
             "Heretic_1_wait.png", "Heretic_2_wait.png",
             210f, groundY, true
         ));
+
         party.add(new Character(
-            new GameCharacter("Highpr", 100, 20),
+            controller.getParty().get(2),
             "Highpr_1_wait.png", "Highpr_2_wait.png",
             140f, 124f, true
         ));
 
-        // 2. 몬스터 초기화
         monster = new Character(
-            new GameCharacter("Dragon", 200, 50),
+            controller.getMonster(),
             "Dragon_idle_1.png", "Dragon_idle_2.png",
             850f, 134f, true
         );
@@ -156,6 +171,10 @@ public class BattleScreen implements Screen
 
         // 시작 시 전사 턴으로 설정
         startPlayerTurn();
+        
+        //승패 출력
+        font = new BitmapFont();
+        font.getData().setScale(2f);
     }
 
     @Override
@@ -184,10 +203,6 @@ public class BattleScreen implements Screen
     // 플레이어 턴 시작부분
     private void startPlayerTurn()
     {
-        for (Character member : party)
-        {
-            member.getData().setSkill(0);
-        }
         advanceFromIndex(0);
     }
 
@@ -244,7 +259,7 @@ public class BattleScreen implements Screen
             float adjustX = (frameIndex == 0) ? breath1OffsetX : breath2OffsetX;
             game.batch.draw(breathFrame, monster.getX() + adjustX, monster.getY());
         }
-        else
+        else if (monster.getData().isAlive())
         {
             monster.draw(game.batch, stateTime, 1.0f);
         }
@@ -313,9 +328,28 @@ public class BattleScreen implements Screen
         {
             button.draw(game.batch);
         }
+        
+        // 8. 현재 턴 번호 출력
+        font.draw(
+            game.batch,
+            "Turn : " + controller.getTurn(),
+            570f, 680f
+        );
 
+        // 9. 전투 결과 출력
+        if (battleState == BattleState.VICTORY)
+        {
+            font.draw(game.batch, "VICTORY!", 560f, 400f);
+        }
+        else if (battleState == BattleState.DEFEAT)
+        {
+            font.draw(game.batch, "DEFEAT!", 560f, 400f);
+        }
+        
         game.batch.end();
     }
+    
+    
 
     // 브레스 및 피격 이펙트 애니메이션 재생 완료에 맞춰 다음 BattleState로 전환
     private void updateBattleState(float dt) {
@@ -358,10 +392,12 @@ public class BattleScreen implements Screen
             if (button.contains(x, y))
             {
                 button.onClick();
-                if (selectedIndex >= 0 && selectedIndex < party.size())
-                {
-                    party.get(selectedIndex).getData().setSkill(button.getSkillNumber());
-                }
+
+                controller.selectSkill(
+                    selectedIndex,
+                    button.getSkillNumber()
+                );
+
                 advanceFromIndex(selectedIndex + 1);
                 break;
             }
@@ -371,15 +407,43 @@ public class BattleScreen implements Screen
     // 스킬 선택이 완료되면 버튼을 숨기고 몬스터의 브레스 페이즈로 전환
     public void executeTurn()
     {
+        if (!controller.isAllSkillsSelected())
+        {
+            return;
+        }
+
+        controller.executeTurn();
+
+        // 몬스터가 사망했다면 반격하지 않음
+        if (controller.isVictory())
+        {
+            checkBattleResult();
+            return;
+        }
+
         actionTimer = 0f;
         battleState = BattleState.MONSTER_BREATH;
+
         updateSkillButtonsVisibility();
     }
 
     // 연출 종료 후 다음 턴의 시작=전사 턴으로 복귀
     public void checkBattleResult()
     {
-        startPlayerTurn();
+        if (controller.isVictory())
+        {
+            battleState = BattleState.VICTORY;
+        }
+        else if (controller.isDefeat())
+        {
+            battleState = BattleState.DEFEAT;
+        }
+        else
+        {
+            startPlayerTurn();
+        }
+
+        updateSkillButtonsVisibility();
     }
 
     private void drawBar(Texture bar, int x, int y, float ratio)
@@ -431,6 +495,7 @@ public class BattleScreen implements Screen
         if (icons != null) {
             icons.dispose();
         }
+        font.dispose();
     }
 
     @Override public void pause() {}

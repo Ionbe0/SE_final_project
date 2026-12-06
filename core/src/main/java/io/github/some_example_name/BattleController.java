@@ -17,10 +17,10 @@ public class BattleController {
         party = new ArrayList<>();
 
         party.add(new Warrior("Harmonia", 100, 50));
-        party.add(new Mage("Heretic", 100, 20, 60));
-        party.add(new Healer("Highpr", 100, 20, 40));
+        party.add(new Mage("Heretic", 100, 50, 100));
+        party.add(new Healer("Highpr", 100, 50, 40));
 
-        monster = new Monster("Dragon", 200, 50);
+        monster = new Monster("Dragon", 500, 50);
 
         turn = 1;
         gameover = false;

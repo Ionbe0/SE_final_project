@@ -60,7 +60,7 @@ public class BattleScreen implements Screen
     private Texture playerIndicator;
     private Texture mobIndicator;
     private Texture hpBar;
-    private Texture mpBar;
+    //private Texture mpBar;
     private Texture icons;
     private TextureRegion barRegion;
 
@@ -166,7 +166,7 @@ public class BattleScreen implements Screen
         playerIndicator = new Texture("player_indicator.png");
         mobIndicator = new Texture("mob_indicator.png");
         hpBar = new Texture("hp_bar.png");
-        mpBar = new Texture("mp_bar.png");
+        //mpBar = new Texture("mp_bar.png");
         barRegion = new TextureRegion(hpBar);
 
         // 시작 시 전사 턴으로 설정
@@ -289,10 +289,10 @@ public class BattleScreen implements Screen
         // 4. 성벽 그리기
         game.batch.draw(terrain, 0, 0, 1280, 181);
 
-        // 5. 왼쪽 상단: 플레이어 HP/MP 인디케이터
+        // 5. 왼쪽 상단: 플레이어 인디케이터
         int barOffsetX = 122;
-        int hpOffsetY = 85;
-        int mpOffsetY = 51;
+        int nameOffsetY = 85;
+        int hpOffsetY = 51;
         int slotStepY = 108;
 
         int pX = uiMargin;
@@ -304,30 +304,61 @@ public class BattleScreen implements Screen
             int slotY = pY + (2 - i) * slotStepY;
 
             float hpRatio = (float) data.getHealthPoint() / data.getMaxHealthPoint();
-            float mpRatio = data.isAlive() ? 1.0f : 0.0f;
+            //float mpRatio = data.isAlive() ? 1.0f : 0.0f;
 
             drawBar(hpBar, pX + barOffsetX, slotY + hpOffsetY, hpRatio);
-            drawBar(mpBar, pX + barOffsetX, slotY + mpOffsetY, mpRatio);
+            //drawBar(mpBar, pX + barOffsetX, slotY + mpOffsetY, mpRatio);
         }
         game.batch.draw(playerIndicator, pX, pY);
+        
+        // HP 숫자 출력
+        for (int i = 0; i < party.size(); i++)
+        {
+            GameCharacter data = party.get(i).getData();
+            int slotY = pY + (2 - i) * slotStepY;
 
-        // 6. 오른쪽 상단: 몬스터 HP/MP 인디케이터
+            // 위쪽 공간: 캐릭터 이름
+            drawNameText(
+                data,
+                pX + barOffsetX,
+                slotY + nameOffsetY
+            );
+
+            // 아래쪽 공간: 현재 HP / 최대 HP
+            drawHealthText(
+                data,
+                pX + barOffsetX,
+                slotY + hpOffsetY
+            );
+        }
+
+        // 6. 오른쪽 상단: 몬스터 인디케이터
         int mX = 1280 - mobIndicator.getWidth() - uiMargin;
         int mY = 720 - mobIndicator.getHeight() - uiMargin;
 
         GameCharacter mobData = monster.getData();
-        float mobHpRatio = (float) mobData.getHealthPoint() / mobData.getMaxHealthPoint();
-        float mobMpRatio = mobData.isAlive() ? 1.0f : 0.0f;
 
-        drawBar(hpBar, mX + 122, mY + 83, mobHpRatio);
-        drawBar(mpBar, mX + 122, mY + 49, mobMpRatio);
+        float mobHpRatio = (float) mobData.getHealthPoint()
+                         / mobData.getMaxHealthPoint();
+
+        // 아래쪽 공간: HP 게이지
+        drawBar(hpBar, mX + 122, mY + 49, mobHpRatio);
+
+        // 인디케이터 테두리 출력
         game.batch.draw(mobIndicator, mX, mY);
 
+        // 위쪽 공간: 몬스터 이름
+        drawNameText(mobData, mX + 122, mY + 83);
+
+        // 아래쪽 공간: HP 숫자
+        drawHealthText(mobData, mX + 122, mY + 49);
+        
         // 7. 왼쪽 하단: 현재 턴 스킬 버튼 2개 그리기
         for (SkillButton button : skillButtons)
         {
             button.draw(game.batch);
         }
+        drawSkillDescription();
         
         // 8. 현재 턴 번호 출력
         font.draw(
@@ -349,7 +380,93 @@ public class BattleScreen implements Screen
         game.batch.end();
     }
     
-    
+    //스킬 이름 및 설명 출력 
+    private void drawSkillDescription()
+    {
+        Vector2 mousePos = viewport.unproject(
+            new Vector2(Gdx.input.getX(), Gdx.input.getY())
+        );
+
+        for (SkillButton button : skillButtons)
+        {
+            if (!button.contains(mousePos.x, mousePos.y))
+            {
+                continue;
+            }
+
+            String name = "";
+            String description = "";
+
+            switch (button.getLabel())
+            {
+                case "attack":
+                    name = "Attack";
+                    description = "Deals 0 ~ 100 damage to the enemy.";
+                    break;
+
+                case "strengthDown":
+                    name = "Strength Down";
+                    description = "Reduces enemy attack power by 5.\n"
+                                + "Lasts for one turn.";
+                    break;
+
+                case "fireball":
+                    name = "Fireball";
+                    description = "Deals 0 ~ 100 random damage to the enemy.";
+                    break;
+
+                case "healing":
+                    name = "Healing";
+                    description = "Restores 40 HP to the living ally\n"
+                                + "with the lowest HP.";
+                    break;
+
+                default:
+                    return;
+            }
+            
+//			한국어 지원 안되므로 보류            
+//            switch (button.getLabel())
+//            {
+//                case "attack":
+//                    name = "Attack";
+//                    description = "적에게 피해를 줍니다.";
+//                    break;
+//
+//                case "strengthDown":
+//                    name = "Strength Down";
+//                    description = "적의 공격력을 한 턴동안 \n"
+//                                + "5만큼 감소.";
+//                    break;
+//
+//                case "fireball":
+//                    name = "Fireball";
+//                    description = "적에게 0 ~ 100의 랜덤한 피해.";
+//                    break;
+//
+//                case "healing":
+//                    name = "Healing";
+//                    description = "가장 hp가 낮은 아군의 hp를 \n"
+//                                + "40 회복.";
+//                    break;
+//
+//                default:
+//                    return;
+//            }
+
+            font.getData().setScale(2f);
+            font.setColor(Color.GOLD);
+            font.draw(game.batch, name, 800f, 145f);
+
+            font.getData().setScale(1.5f);
+            font.setColor(Color.WHITE);
+            font.draw(game.batch, description, 800f, 105f);
+
+            font.getData().setScale(2f);
+
+            break;
+        }
+    }
 
     // 브레스 및 피격 이펙트 애니메이션 재생 완료에 맞춰 다음 BattleState로 전환
     private void updateBattleState(float dt) {
@@ -450,11 +567,54 @@ public class BattleScreen implements Screen
     {
         float clamped = MathUtils.clamp(ratio, 0f, 1f);
         int cropW = Math.round(bar.getWidth() * clamped);
+
         if (cropW <= 0) return;
 
         barRegion.setTexture(bar);
         barRegion.setRegion(0, 0, cropW, bar.getHeight());
+
         game.batch.draw(barRegion, x, y);
+    }
+    
+    //hp에 text로 현재체력/최대체력 표시
+    private void drawHealthText(GameCharacter data, float x, float y)
+    {
+        String hpText = data.getHealthPoint()
+                      + " / "
+                      + data.getMaxHealthPoint();
+
+        font.getData().setScale(1f);
+        font.setColor(Color.WHITE);
+
+        layout.setText(font, hpText);
+
+        float barWidth = hpBar.getWidth();
+        float barHeight = hpBar.getHeight();
+
+        float textX = x + (barWidth - layout.width) / 2f;
+        float textY = y + (barHeight + layout.height) / 2f;
+
+        font.draw(game.batch, hpText, textX, textY);
+
+        font.getData().setScale(2f);
+    }
+    
+    private void drawNameText(GameCharacter data, float x, float y)
+    {
+        String name = data.getName();
+
+        font.getData().setScale(1f);
+        font.setColor(Color.WHITE);
+
+        layout.setText(font, name);
+
+        float barWidth = hpBar.getWidth();
+        float barHeight = hpBar.getHeight();
+
+        float textX = x + (barWidth - layout.width) / 2f;
+        float textY = y + (barHeight + layout.height) / 2f;
+
+        font.draw(game.batch, name, textX, textY);
     }
 
     @Override
@@ -491,7 +651,7 @@ public class BattleScreen implements Screen
         playerIndicator.dispose();
         mobIndicator.dispose();
         hpBar.dispose();
-        mpBar.dispose();
+        //mpBar.dispose();
         if (icons != null) {
             icons.dispose();
         }

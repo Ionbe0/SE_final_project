@@ -70,7 +70,7 @@ public class BattleResultScreen implements Screen
 
         game.batch.begin();
         game.batch.draw(resultTexture, imgX, imgY);
-        String title = isVictory ? "VICTORY! (드래곤 처치 성공!)" : "DEFEAT! (파티가 전멸했습니다.)";
+        String title = isVictory ? "VICTORY! (Dragon defeated!)" : "DEFEAT! (Party wiped out...)";
         font.draw(game.batch, title, 430f, imgY - 40f);
         font.draw(game.batch, "CLICK ANYWHERE: RETURN TO STAGE SELECT", 330f, imgY - 90f);
         game.batch.end();

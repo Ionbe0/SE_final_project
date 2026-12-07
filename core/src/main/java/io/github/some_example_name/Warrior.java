@@ -1,10 +1,13 @@
 package io.github.some_example_name;
 
-public class Warrior extends GameCharacter {
-    public Warrior(String name, int hp, int strength) { super(name, hp, strength); }
+public class Warrior extends GameCharacter
+{
+    public Warrior(String name, int hp, int strength) { super(name, hp, strength);
+    }
 
     @Override
-    public void selectSkill() {
+    public void selectSkill()
+    {
         System.out.println(getName() + " select skill");
         System.out.println("(1) attack: " + getStrength() + " damage");
         System.out.println("(2) strengthDown: enemy strength -" + Math.max(1, getStrength() / 10));
@@ -12,16 +15,19 @@ public class Warrior extends GameCharacter {
     }
 
     @Override
-    public void usedSkill(GameCharacter target) {
+    public void usedSkill(GameCharacter target)
+    {
         if (!isAlive() || !target.isAlive()) return;
-        switch (getSkill()) {
+        switch (getSkill())
+        {
             case 1: attack(target); break;
             case 2: strengthDown(target); break;
             default: break;
         }
     }
 
-    public void strengthDown(GameCharacter target) {
+    public void strengthDown(GameCharacter target)
+    {
         int reduction = Math.min(target.getStrength(), Math.max(1, getStrength() / 10));
         target.setStrength(target.getStrength() - reduction);
         System.out.println(getName() + " lowers " + target.getName() + " strength by " + reduction);

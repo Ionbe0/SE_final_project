@@ -9,11 +9,13 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 
+// 메인 화면부
 public class MenuScreen implements Screen
 {
     private final Main game;
     private final Viewport viewport;
 
+    // 주요 객체들 선언
     private Texture background;
     private Texture startBtn;
     private Texture exitBtn;
@@ -21,7 +23,7 @@ public class MenuScreen implements Screen
 
     private Rectangle startBounds;
     private Rectangle exitBounds;
-    private Rectangle selectedBounds; // 인디케이터가 따라갈 현재/마지막 버튼 영역
+    private Rectangle selectedBounds;
 
     private final Vector2 mousePos = new Vector2();
 
@@ -30,12 +32,11 @@ public class MenuScreen implements Screen
         this.game = game;
         this.viewport = new FitViewport(1280, 720);
 
-        background = new Texture("background.png");
-        startBtn = new Texture("start_button.png");
-        exitBtn = new Texture("exit_button.png");
-        indicator = new Texture("indicator.png");
+        background = AssetLoader.loadTexture("Main_page_bg.png", 1280, 720);
+        startBtn = AssetLoader.loadTexture("start_button.png", 260, 70);
+        exitBtn = AssetLoader.loadTexture("exit_button.png", 260, 70);
+        indicator = AssetLoader.loadTexture("indicator.png", 32, 32);
 
-        // 버튼 배치 좌표 계산 (화면 가로 중앙 정렬)
         float startX = (1280 - startBtn.getWidth()) / 2f;
         float startY = 260f;
         startBounds = new Rectangle(startX, startY, startBtn.getWidth(), startBtn.getHeight());
@@ -44,25 +45,22 @@ public class MenuScreen implements Screen
         float exitY = 160f;
         exitBounds = new Rectangle(exitX, exitY, exitBtn.getWidth(), exitBtn.getHeight());
 
-        // 초기 인디케이터 위치는 Game Start 버튼으로 지정
         selectedBounds = startBounds;
     }
 
     @Override
     public void render(float delta)
     {
-        // 마우스 화면 좌표(좌상단 기준)를 게임 월드 좌표(좌하단 1280x720 기준)로 변환
         mousePos.set(Gdx.input.getX(), Gdx.input.getY());
         viewport.unproject(mousePos);
 
-        // 마우스 호버 및 클릭 처리
         if (startBounds.contains(mousePos.x, mousePos.y))
         {
             selectedBounds = startBounds;
             if (Gdx.input.justTouched())
             {
-                game.setScreen(new BattleScreen(game)); // 인게임 화면으로 전환
-                dispose(); // 메뉴 화면 리소스 해제
+                game.setScreen(new StageSelectScreen(game)); // 스테이지 선택 화면으로 이동
+                dispose();
                 return;
             }
         }
@@ -71,12 +69,11 @@ public class MenuScreen implements Screen
             selectedBounds = exitBounds;
             if (Gdx.input.justTouched())
             {
-                Gdx.app.exit(); // Main.dispose()를 호출하며 안전하게 종료
+                Gdx.app.exit();
                 return;
             }
         }
 
-        // 인디케이터 위치: 선택된 버튼의 왼쪽에 세로 중앙 정렬
         float indicatorX = selectedBounds.x - indicator.getWidth() - 15f;
         float indicatorY = selectedBounds.y + (selectedBounds.height - indicator.getHeight()) / 2f;
 
@@ -92,14 +89,12 @@ public class MenuScreen implements Screen
         game.batch.end();
     }
 
-    // 
     @Override
     public void resize(int width, int height)
     {
         viewport.update(width, height, true);
     }
 
-    // 메모리 해제
     @Override
     public void dispose()
     {

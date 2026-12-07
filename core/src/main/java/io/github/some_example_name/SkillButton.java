@@ -16,7 +16,7 @@ public class SkillButton
     {
         this.skillNumber = skillNumber;
         this.label = label;
-        this.texture = new Texture(texturePath);
+        this.texture = AssetLoader.loadTexture(texturePath, 96, 96);
         this.bounds = new Rectangle(x, y, texture.getWidth(), texture.getHeight());
         this.enabled = true;
     }
@@ -39,9 +39,10 @@ public class SkillButton
         return enabled && bounds.contains(x, y);
     }
 
+    // 버튼 클릭 시 선택 효과 및 스킬 번호 전달 처리
     public void onClick()
     {
-        // 버튼 클릭 시 선택 효과 및 스킬 번호 전달 처리
+        
     }
 
     public int getSkillNumber()

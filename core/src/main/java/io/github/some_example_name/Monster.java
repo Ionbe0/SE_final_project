@@ -10,6 +10,7 @@ public class Monster extends GameCharacter
 {
     private final Random random = new Random();
     private GameCharacter target;
+    private final List<GameCharacter> attackedTargets = new ArrayList<>();
 
     // 기본적으로 이름, 체력, 힘(= 공격력)을 받아냄
     public Monster(String name, int hp, int strength)
@@ -20,6 +21,8 @@ public class Monster extends GameCharacter
     @Override
     public void selectSkill(List<GameCharacter> party)
     {
+    	target = null;
+    	
         List<GameCharacter> aliveMembers = new ArrayList<>();
         for (GameCharacter member : party) 
         	if (member.isAlive()) 
@@ -78,6 +81,11 @@ public class Monster extends GameCharacter
         {
             if (member.isAlive()) dealDamage(member, getStrength() / 2, "area-attacks");
         }
+    }
+    
+    public GameCharacter getTarget()
+    {
+        return target;
     }
 }
 

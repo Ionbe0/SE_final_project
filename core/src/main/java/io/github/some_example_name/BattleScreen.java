@@ -217,7 +217,7 @@ public class BattleScreen implements Screen
         hpBar = AssetLoader.loadTexture("hp_bar.png", 200, 16);
         // mpBar = AssetLoader.loadTexture("mp_bar.png", 200, 16);
         barRegion = new TextureRegion(hpBar);
-
+        	
         startPlayerTurn();
     }
 
@@ -263,6 +263,8 @@ public class BattleScreen implements Screen
             member.setAttacking(false);
         }
         controller.getMonster().setSkill(0);
+        
+        controller.startTurn();
         advanceSelectionFromIndex(0);
     }
 
@@ -339,7 +341,18 @@ public class BattleScreen implements Screen
         // 파티원 그림
         for (Character member : party)
         {
+        	if (controller.isTargeted(member.getData()))
+            {
+                game.batch.setColor(1f, 0.4f, 0.4f, 1f);
+            }
+            else
+            {
+                game.batch.setColor(Color.WHITE);
+            }
+
             member.draw(game.batch, stateTime, partyScale);
+
+            game.batch.setColor(Color.WHITE);
         }
 
         // 피격 시 먼지 이펙트 출력하는 거 호출
@@ -578,7 +591,6 @@ public class BattleScreen implements Screen
         }
         else
         {
-            backendMonster.selectSkill(controller.getParty());
             actionTimer = 0f;
             battleState = BattleState.MONSTER_BREATH;
         }
@@ -774,7 +786,7 @@ public class BattleScreen implements Screen
 
         font.draw(game.batch, name, textX, textY);
     }
-
+    
     @Override
     public void resize(int width, int height)
     {
@@ -821,6 +833,7 @@ public class BattleScreen implements Screen
         {
             font.dispose();
         }
+        
     }
 
     @Override public void pause() {}

@@ -61,6 +61,39 @@ public class BattleController
 
         return true;
     }
+    
+    public void startTurn()
+    {
+        if (isGameOver())
+        {
+            return;
+        }
+
+        monster.setSkill(0);
+        monster.selectSkill(party);
+    }
+    
+    public boolean isTargeted(GameCharacter member)
+    {
+        if (isGameOver() || !member.isAlive())
+        {
+            return false;
+        }
+
+        // 단일 공격
+        if (monster.getSkill() == 1)
+        {
+            return monster.getTarget() == member;
+        }
+
+        // 광역 공격
+        if (monster.getSkill() == 2)
+        {
+            return true;
+        }
+
+        return false;
+    }
 
     // 한 턴의 전투 실행
     public void executeTurn()
@@ -68,9 +101,6 @@ public class BattleController
         if (gameover || !isAllSkillsSelected()) return;
 
         int originalMonsterStrength = monster.getStrength();
-
-        // 몬스터의 스킬 및 공격 대상 결정
-        monster.selectSkill(party);
 
         // 파티원 스킬 실행
         for (GameCharacter member : party)
@@ -104,8 +134,6 @@ public class BattleController
         {
             member.setSkill(0);
         }
-
-        monster.setSkill(0);
 
         // 전투 종료되지 않았으면 턴 수를 증가시키고 다음 턴으로 이동
         if (!gameover)

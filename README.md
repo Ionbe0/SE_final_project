@@ -1,4 +1,10 @@
-# YourProjectName
+# SE_final_project
+
+## docs
+
+- 제안서: (docs/작업명세서.pdf)
+- 프로젝트제안서: (docs/프로젝트제안서.pdf)
+- 발표 PPT: (docs/SW_final_PPT.pptx)
 
 A [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).
 

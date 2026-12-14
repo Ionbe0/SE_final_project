@@ -1,39 +1,157 @@
 # SE_final_project
+## 게임 실행 및 플레이 매뉴얼 (Game Manual)
 
-## docs
+### docs
 
 - [제안서](docs/작업명세서.pdf)
 - [프로젝트제안서](docs/프로젝트제안서.pdf)
 - [발표 PPT](docs/SW_final_PPT.pptx)
 
-A [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).
+### 1. 게임 실행 방법 (How to Run)
 
-This project was generated with a template including simple application launchers and an `ApplicationAdapter` extension that draws libGDX logo.
+#### 1-1. 실행 환경
 
-## Platforms
+- Java JDK 17
+- Gradle
+- libGDX
+- Windows / macOS
+- Eclipse 또는 Java 실행을 지원하는 IDE
 
-- `core`: Main module with the application logic shared by all platforms.
-- `lwjgl3`: Primary desktop platform using LWJGL3; was called 'desktop' in older docs.
+#### 1-2. Eclipse를 이용한 실행
 
-## Gradle
+1. GitHub Repository를 Clone한다.
+2. Eclipse에서 기존 Gradle 프로젝트로 해당 프로젝트를 Import한다.
+3. Gradle Project를 Refresh하여 필요한 라이브러리를 불러온다.
+4. Gradle Tasks에서 `lwjgl3 → application → run`을 실행한다.
+5. 게임 실행 화면이 나타날 때까지 기다린다.
 
-This project uses [Gradle](https://gradle.org/) to manage dependencies.
-The Gradle wrapper was included, so you can run Gradle tasks using `gradlew.bat` or `./gradlew` commands.
-Useful Gradle tasks and flags:
+#### 1-3. 터미널을 이용한 실행
 
-- `--continue`: when using this flag, errors will not stop the tasks from running.
-- `--daemon`: thanks to this flag, Gradle daemon will be used to run chosen tasks.
-- `--offline`: when using this flag, cached dependency archives will be used.
-- `--refresh-dependencies`: this flag forces validation of all dependencies. Useful for snapshot versions.
-- `build`: builds sources and archives of every project.
-- `cleanEclipse`: removes Eclipse project data.
-- `cleanIdea`: removes IntelliJ project data.
-- `clean`: removes `build` folders, which store compiled classes and built archives.
-- `eclipse`: generates Eclipse project data.
-- `idea`: generates IntelliJ project data.
-- `lwjgl3:jar`: builds application's runnable jar, which can be found at `lwjgl3/build/libs`.
-- `lwjgl3:run`: starts the application.
-- `test`: runs unit tests (if any).
+프로젝트의 최상위 디렉터리에서 다음 명령어를 실행한다.
 
-Note that most tasks that are not specific to a single project can be run with `name:` prefix, where the `name` should be replaced with the ID of a specific project.
-For example, `core:clean` removes `build` folder only from the `core` project.
+**macOS / Linux**
+
+```bash
+./gradlew :lwjgl3:run
+```
+
+실행 권한 관련 오류가 발생할 경우 다음 명령어를 먼저 실행한다.
+
+```bash
+chmod +x gradlew
+```
+
+**Windows**
+
+```powershell
+.\gradlew.bat :lwjgl3:run
+```
+
+게임의 실행 진입점은 `Lwjgl3Launcher.java`이며, `Main.java`를 통해 게임 화면이 초기화된다.
+
+### 2. 게임 시작 (Game Start)
+
+1. 게임을 실행하면 메인 메뉴 화면이 출력된다.
+2. 게임 시작 버튼을 클릭한다.
+3. 스테이지 선택 화면에서 플레이할 스테이지를 선택한다.
+4. 전투 화면으로 이동하면 파티원과 몬스터의 초기 능력치가 설정되며 전투가 시작된다.
+
+### 3. 게임 화면 구성 (Game Interface)
+
+| 화면 위치 | 구성 요소 | 설명 |
+|---|---|---|
+| 왼쪽 상단 | 파티원 상태창 | 파티원의 이름, 현재 HP, 최대 HP 표시 |
+| 오른쪽 상단 | 몬스터 상태창 | 몬스터의 이름 및 HP 표시 |
+| 중앙 왼쪽 | 파티원 캐릭터 | Knight, Wizard, Priest 출력 |
+| 중앙 오른쪽 | 몬스터 | 전투 대상 몬스터 출력 |
+| 왼쪽 하단 | 스킬 선택 버튼 | 현재 캐릭터가 사용할 수 있는 스킬 표시 |
+| 오른쪽 하단 | 스킬 설명 | 마우스 커서가 위치한 스킬의 이름 및 설명 출력 |
+
+HP 게이지는 현재 체력에 비례하여 빨간색으로 표시되며, 공격 및 회복에 따라 실시간으로 변경된다.
+
+### 4. 캐릭터 및 스킬 (Characters & Skills)
+
+플레이어는 Knight, Wizard, Priest로 구성된 3명의 파티원을 조작하여 몬스터와 전투를 진행한다.
+
+각 캐릭터는 일반 공격과 고유 스킬을 사용할 수 있다.
+
+| 캐릭터 | 스킬 | 설명 |
+|---|---|---|
+| Knight (전사) | Attack | 자신의 공격력만큼 몬스터에게 피해를 입힌다. |
+| Knight (전사) | Strength Down | 몬스터의 공격력을 감소시켜 해당 턴에 받는 피해를 줄인다. |
+| Wizard (마법사) | Attack | 자신의 공격력만큼 몬스터에게 피해를 입힌다. |
+| Wizard (마법사) | Fireball | 몬스터에게 강력한 마법 피해를 입힌다. |
+| Priest (힐러) | Attack | 자신의 공격력만큼 몬스터에게 피해를 입힌다. |
+| Priest (힐러) | Healing | 생존한 파티원 중 현재 HP가 가장 낮은 캐릭터의 체력을 회복한다. |
+
+스킬 버튼에 마우스 커서를 올리면 화면 오른쪽 하단에 해당 스킬의 이름과 상세 설명이 출력된다.
+
+### 5. 전투 진행 방법 (Battle System)
+
+본 게임은 턴제 전투 방식으로 진행되며, 한 턴은 다음과 같은 순서로 구성된다.
+
+#### STEP 01. 몬스터 행동 결정
+
+- 턴이 시작되면 몬스터가 공격 종류와 공격 대상을 결정한다.
+- 몬스터는 단일 공격 또는 광역 공격을 선택한다.
+- 공격 대상으로 지정된 파티원의 캐릭터 이미지가 붉은색으로 강조된다.
+- 플레이어는 강조된 캐릭터를 확인하여 전략적으로 스킬을 선택할 수 있다.
+
+#### STEP 02. 파티원 스킬 선택
+
+- 화면 왼쪽 하단의 스킬 버튼을 마우스로 클릭한다.
+- Knight → Wizard → Priest 순서로 스킬을 선택한다.
+- 각 캐릭터는 한 턴에 하나의 스킬을 선택할 수 있다.
+- 사망한 캐릭터의 스킬 선택은 자동으로 생략된다.
+
+#### STEP 03. 파티원 행동 실행
+
+- 모든 생존 파티원의 스킬 선택이 완료되면 전투가 자동으로 진행된다.
+- Knight → Wizard → Priest 순서로 선택한 스킬을 실행한다.
+- 각 스킬에 해당하는 공격 및 회복 효과가 적용된다.
+- 전투 결과에 따라 캐릭터의 HP 게이지와 수치가 변경된다.
+
+#### STEP 04. 몬스터 반격
+
+- 파티원의 행동이 종료된 후 몬스터가 생존해 있다면 반격한다.
+- 턴 시작 시 결정한 공격 종류와 공격 대상에 따라 공격을 실행한다.
+- 단일 공격은 지정된 파티원 한 명에게 피해를 입힌다.
+- 광역 공격은 생존한 모든 파티원에게 피해를 입힌다.
+- Knight의 공격력 감소 효과는 해당 턴의 몬스터 공격에 적용되며, 이후 공격력이 복구된다.
+
+#### STEP 05. 승패 확인
+
+- 몬스터와 파티원의 생존 여부를 확인한다.
+- 승리 또는 패배 조건을 만족하면 전투가 종료된다.
+- 전투가 종료되지 않았다면 다음 턴으로 이동하여 위 과정을 반복한다.
+
+### 6. 승리 및 패배 조건 (Battle Result)
+
+| 결과 | 조건 |
+|---|---|
+| Victory (승리) | 몬스터의 HP가 0이 된 경우 |
+| Defeat (패배) | 모든 파티원의 HP가 0이 된 경우 |
+| Next Turn (다음 턴) | 몬스터와 파티원이 모두 생존해 있는 경우 |
+
+HP가 0이 된 캐릭터는 사망 처리되며 이후 전투에 참여할 수 없다.
+
+### 7. 조작 방법 (Controls)
+
+본 게임은 마우스를 이용하여 조작한다.
+
+| 조작 | 기능 |
+|---|---|
+| 마우스 좌클릭 | 메뉴 및 스테이지 선택 |
+| 마우스 좌클릭 | 캐릭터 스킬 선택 |
+| 마우스 오버 | 스킬 이름 및 상세 설명 확인 |
+| 게임 창 닫기 | 게임 종료 |
+
+별도의 공격 실행 버튼은 필요하지 않으며, 모든 생존 파티원의 스킬 선택이 완료되면 자동으로 전투가 진행된다.
+
+### 8. 플레이 전략 (Play Tips)
+
+- 몬스터의 공격 대상을 확인한 후 파티원의 스킬을 선택한다.
+- Knight의 Strength Down을 활용하여 몬스터의 공격 피해를 감소시킨다.
+- Wizard의 Fireball을 활용하여 몬스터에게 높은 피해를 입힌다.
+- 파티원의 HP가 낮을 경우 Priest의 Healing을 활용하여 생존율을 높인다.
+- 몬스터의 남은 HP가 적다면 공격 스킬을 집중적으로 사용하여 반격 전에 처치하는 것도 효과적인 전략이다.
